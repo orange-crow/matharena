@@ -1,6 +1,8 @@
 import argparse
 import json
 from collections import defaultdict
+from pathlib import Path
+
 from dotenv import load_dotenv
 from loguru import logger
 
@@ -8,6 +10,18 @@ from loguru import logger
 from matharena.request_logger import request_logger
 from matharena.runner import Runner
 from matharena.solvers import PureModelSolver, SolverResponse
+
+
+def _load_env_files() -> None:
+    matharena_root = Path(__file__).resolve().parents[1]
+    for env_path in (
+        matharena_root.parent.parent / "intern-agent" / "src" / ".env",
+        matharena_root / ".env",
+    ):
+        if env_path.is_file():
+            load_dotenv(env_path, override=False)
+    load_dotenv(override=False)
+
 
 def _client_signature(client_args):
     # Share one run_queries call only for compatible APIClient configs.
@@ -61,7 +75,7 @@ def _run_combined_pure_model_group(model_name, group):
         runner.print_final_status(prepared["status_path"])
 
 if __name__ == "__main__":
-    load_dotenv()
+    _load_env_files()
 
     # Main args: which competition to run with which models; how many runs per problem
     parser = argparse.ArgumentParser()

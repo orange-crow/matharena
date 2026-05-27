@@ -1,0 +1,11 @@
+model: intern_s2
+api: custom
+base_url_env: INTERN_BASE_URL
+api_key_env: INTERN_API_KEY
+max_tokens: 192000
+temperature: 1.0
+top_p: 0.95
+read_cost: 0.16
+write_cost: 1.3
+human_readable_id: Intern S2
+date: "2026-05-22"

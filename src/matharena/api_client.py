@@ -40,6 +40,7 @@ class APIClient:
         api="openai",
         api_key_env=None,
         base_url=None,
+        base_url_env=None,
         max_retries=3,
         max_retries_inner=25,
         concurrent_requests=30,
@@ -170,6 +171,7 @@ class APIClient:
         # Prep api
         self.api = api
         self.base_url = base_url
+        self.base_url_env = base_url_env
         self.api_key_env = api_key_env
         self.api_key = None
         self.terminated = False
@@ -281,7 +283,9 @@ class APIClient:
                 self.api = "openai"
         elif self.api == "custom":
             self.api = "openai"
-            self.base_url = self.base_url
+            if self.base_url_env:
+                self.base_url = os.getenv(self.base_url_env)
+                assert self.base_url, f"Base URL not found for env var: {self.base_url_env}"
             self.api_key = os.getenv(self.api_key_env) if self.api_key_env is not None else "EMPTY"
         elif self.api == "vllm":
             return
