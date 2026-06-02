@@ -47,3 +47,5 @@ scripts/extraction/timeline.py
 mds
 logs/
 scripts/euler/
+.puyu-agent/    
+.file-pending/

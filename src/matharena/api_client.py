@@ -16,17 +16,26 @@ from anthropic.types.message_create_params import MessageCreateParamsNonStreamin
 from anthropic.types.messages.batch_create_params import Request
 from loguru import logger
 from openai import OpenAI, RateLimitError
-from together import Together
 from tqdm import tqdm
-from transformers import AutoTokenizer
 
 from matharena.request_logger import request_logger
 from matharena.utils import check_for_extra_keys
 
 try:
+    from together import Together
+except ImportError:
+    Together = None
+
+try:
+    from transformers import AutoTokenizer
+except ImportError:
+    AutoTokenizer = None
+
+try:
     from vllm import LLM, SamplingParams
 except ImportError:
     LLM = None
+    SamplingParams = None
 
 
 class APIClient:
@@ -185,6 +194,8 @@ class APIClient:
     def _initialize_vllm(self):
             if LLM is None:
                 raise ImportError("vllm is not installed. pip install vllm")
+            if AutoTokenizer is None:
+                raise ImportError("transformers is not installed. pip install transformers")
             self.tokenizer = AutoTokenizer.from_pretrained(self.model)
             vllm_args = {}
 
@@ -419,12 +430,19 @@ class APIClient:
             if m.get("role", "") == "user":
                 check_for_extra_keys(m, ["role", "content", "tool_context"])
 
-            # Fix images into another format for gemini and grok and qwen and glm
+            # MathArena uses input_text/input_image internally; OpenAI-compatible APIs
+            # (including custom/intern endpoints) expect text/image_url.
+            uses_matharena_image_blocks = any(
+                isinstance(block, dict) and block.get("type", "") in ("input_text", "input_image")
+                for block in m.get("content", [])
+            ) if isinstance(m.get("content", ""), list) else False
             if (
                 m.get("role", "") == "user"
                 and isinstance(m.get("content", ""), list)
+                and self.api != "anthropic"
                 and (
-                    "gemini-" in self.model
+                    uses_matharena_image_blocks
+                    or "gemini-" in self.model
                     or "riftrunner" in self.model
                     or "gdm-eval" in self.model
                     or "grok-4" in self.model
@@ -1302,6 +1320,8 @@ class APIClient:
             InternalRequestResult or None
         """
         if is_together:
+            if Together is None:
+                raise ImportError("together is not installed. pip install together")
             client = Together(timeout=self.timeout, max_retries=0)
         else:
             client = OpenAI(api_key=self.api_key, base_url=self.base_url, timeout=self.timeout, max_retries=0)

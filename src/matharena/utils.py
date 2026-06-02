@@ -4,7 +4,6 @@ import time
 from json import tool
 from re import I
 
-import sympy
 from loguru import logger
 
 
@@ -334,6 +333,8 @@ def convert_answer_to_string(answer):
         str: The string representation of the answer.
     """
     try:
+        import sympy
+
         if isinstance(answer, sympy.Integer):
             return safe_str_int(int(answer))
         else:
